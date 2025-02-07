@@ -1,0 +1,29 @@
+```
+▄     
+█▄▀ █ █
+▀ ▀  ▀ 
+▀▀▀▀▀▀▀
+JSON/YAML Key-Value Store
+-------------------------
+
+kv [file]
+
+stdin
+
+FD=$(curl https://sh.dc5v.com/test.json | kv)
+
+kv <filename> get <nodes>
+kv <filename> set <nodes> [value]
+kv <filename> remove <nodes>
+kv <filename> type <nodes>
+kv <filename> empty <nodes>
+kv <filename> keys <nodes>
+kv <filename> export <format>
+kv <filename> array get <nodes> [range]
+kv <filename> array set <nodes> [values...]
+kv <filename> array push <nodes> [values...]
+kv <filename> array shift <nodes> <n>
+kv <filename> array remove <nodes> <range>
+kv <filename> array length <nodes>
+kv <filename> array type <nodes> <index>
+```

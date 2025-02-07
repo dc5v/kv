@@ -1,0 +1,59 @@
+AlignConsecutiveAssignments: false
+AlignConsecutiveMacros: true
+AlignEscapedNewlinesLeft: true
+AlignTrailingComments: true
+AllowAllParametersOfDeclarationOnNextLine: true
+AllowShortLoopsOnASingleLine: false
+BasedOnStyle: LLVM
+BinPackParameters: true
+BreakBeforeBraces: Custom
+BraceWrapping:
+  AfterClass: true
+  AfterFunction: true
+  AfterNamespace: true
+  AfterControlStatement: true
+  AfterEnum: true
+  AfterStruct: true
+  AfterUnion: true
+  BeforeElse: true
+  IndentBraces: false
+  BeforeCatch: true
+  SplitEmptyFunction: false
+  SplitEmptyRecord: false
+BreakBeforeTernaryOperators: true
+ColumnLimit: 500
+ConstructorInitializerAllOnOneLineOrOnePerLine: true
+Cpp11BracedListStyle: true
+DerivePointerAlignment: true
+DisableFormat: false
+ExperimentalAutoDetectBinPacking: true
+IncludeBlocks: Preserve
+IncludeCategories:
+  - Regex: '^<([a-zA-Z0-9_]+)>$'
+    Priority: 1
+  - Regex: '^<(grp|pwd|signal|unistd)\.h>$'
+    Priority: 2
+  - Regex: '^<(arpa/.*|netinet/.*|sys/.*)>$'
+    Priority: 3
+  - Regex: '^<openssl/.*>$'
+    Priority: 4
+  - Regex: '^".*"'
+    Priority: 5
+IndentCaseLabels: true
+IndentWrappedFunctionNames: true
+KeepEmptyLinesAtTheStartOfBlocks: true
+Language: Cpp
+MaxEmptyLinesToKeep: 2
+NamespaceIndentation: All
+PointerAlignment: Left
+SortIncludes: true
+SpaceBeforeAssignmentOperators: true
+SpacesInAngles: false
+SpacesInCStyleCastParentheses: true
+SpacesInParentheses: true
+Standard: Cpp11
+TabWidth: 2
+AlwaysBreakTemplateDeclarations: false
+AlignConsecutiveDeclarations: false
+AllowShortBlocksOnASingleLine: Empty
+AllowShortFunctionsOnASingleLine: Empty
