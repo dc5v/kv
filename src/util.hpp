@@ -47,10 +47,58 @@ namespace kv
       return str.substr( first, last - first + 1 );
     }
 
+    inline vector<string> str_split( const string& str, const string& d )
+    {
+      vector<string> tokens;
+      if ( d.empty() )
+      {
+        tokens.push_back( str );
+        return tokens;
+      }
+
+      size_t start = 0;
+      size_t end = str.find( d );
+
+      while ( end != string::npos )
+      {
+        tokens.push_back( str.substr( start, end - start ) );
+        start = end + d.length();
+        end = str.find( d, start );
+      }
+
+      tokens.push_back( str.substr( start ) );
+
+      return tokens;
+    }
+
     inline string str_to_lower( const string& str )
     {
       string result = str;
       transform( result.begin(), result.end(), result.begin(), ::tolower );
+      return result;
+    }
+
+    inline string str_to_upper( const string& str )
+    {
+      string result = str;
+      transform( result.begin(), result.end(), result.begin(), ::toupper );
+      return result;
+    }
+
+    inline string str_escape_tab( const string& str )
+    {
+      string result;
+      for ( char c : str )
+      {
+        if ( c == '\t' )
+        {
+          result += "\\t";
+        }
+        else
+        {
+          result += c;
+        }
+      }
       return result;
     }
 
@@ -59,5 +107,32 @@ namespace kv
       return chrono::duration_cast<chrono::nanoseconds>( chrono::system_clock::now().time_since_epoch() ).count();
     }
 
+    inline string gen_tmp_filename( const string& ext )
+    {
+      random_device rd;
+      mt19937 gen( rd() );
+      uniform_int_distribution<> dis( 0, 999999 );
+
+      string filename;
+      int counter = 0;
+      do
+      {
+        string suffix = counter > 0 ? "-" + to_string( ++counter ) : "";
+        filename = "/tmp/kv-" + to_string( epoch_ns() ) + "-" + to_string( dis( gen ) ) + suffix + "." + ext;
+      } while ( access( filename.c_str(), F_OK ) == 0 );
+
+      return filename;
+    }
+
+    inline bool is_stdin()
+    {
+      fd_set fds;
+
+      FD_ZERO( &fds );
+      FD_SET( STDIN_FILENO, &fds );
+      struct timeval timeout = { 0, 0 };
+
+      return select( STDIN_FILENO + 1, &fds, nullptr, nullptr, &timeout ) > 0;
+    }
   } // namespace util
 } // namespace kv
