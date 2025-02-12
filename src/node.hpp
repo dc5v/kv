@@ -16,7 +16,6 @@ namespace kv
     struct Path
     {
       // clang-format off
-
       constants::PATH_TYPE type;
       string key;
       int64_t index;
@@ -46,7 +45,7 @@ namespace kv
         {
           if ( in_bracket && !is_tolerant )
           {
-            throw runtime_error( "Nested bracket '[' found at position " + to_string( i ) );
+            throw runtime_error( "Bad [ - " + to_string( i ) );
           }
 
           if ( in_bracket && is_tolerant )
@@ -86,7 +85,7 @@ namespace kv
                 }
                 else
                 {
-                  throw runtime_error( "Invalid array index: " + current );
+                  throw runtime_error( "Bad array index - " + current );
                 }
               }
             }
@@ -98,7 +97,7 @@ namespace kv
           {
             if ( !is_tolerant )
             {
-              throw runtime_error( "Unmatched bracket ']' at position " + to_string( i ) );
+              throw runtime_error( "Bad ] - " + to_string( i ) );
             }
 
             current += c;
@@ -120,7 +119,7 @@ namespace kv
 
       if ( in_bracket && !is_tolerant )
       {
-        throw runtime_error( "Unclosed bracket '['" );
+        throw runtime_error( "No close [" );
       }
 
       if ( !current.empty() )
