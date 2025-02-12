@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cstdint>
+#include <stdexcept>
 #include <string>
 #include <vector>
 
@@ -36,6 +37,111 @@ namespace kv
       string current;
       bool in_bracket = false;
       vector<Path> paths;
+
+      for ( size_t i = 0; i < path_str.length(); ++i )
+      {
+        char c = path_str[i];
+
+        if ( c == '[' )
+        {
+          if ( in_bracket && !is_tolerant )
+          {
+            throw runtime_error( "Nested bracket '[' found at position " + to_string( i ) );
+          }
+
+          if ( in_bracket && is_tolerant )
+          {
+            current += c;
+            continue;
+          }
+
+          if ( !current.empty() )
+          {
+            paths.push_back( Path( current ) );
+            current.clear();
+          }
+
+          in_bracket = true;
+        }
+        else if ( c == ']' )
+        {
+          if ( in_bracket )
+          {
+            if ( current.empty() )
+            {
+              paths.push_back( Path() );
+            }
+            else
+            {
+              try
+              {
+                int64_t index = stoll( current );
+                paths.push_back( Path( index ) );
+              }
+              catch ( ... )
+              {
+                if ( is_tolerant )
+                {
+                  paths.push_back( Path( current ) );
+                }
+                else
+                {
+                  throw runtime_error( "Invalid array index: " + current );
+                }
+              }
+            }
+
+            current.clear();
+            in_bracket = false;
+          }
+          else
+          {
+            if ( !is_tolerant )
+            {
+              throw runtime_error( "Unmatched bracket ']' at position " + to_string( i ) );
+            }
+
+            current += c;
+          }
+        }
+        else if ( c == '.' && !in_bracket )
+        {
+          if ( !current.empty() )
+          {
+            paths.push_back( Path( current ) );
+            current.clear();
+          }
+        }
+        else
+        {
+          current += c;
+        }
+      }
+
+      if ( in_bracket && !is_tolerant )
+      {
+        throw runtime_error( "Unclosed bracket '['" );
+      }
+
+      if ( !current.empty() )
+      {
+        if ( in_bracket && is_tolerant )
+        {
+          try
+          {
+            int64_t index = stoll( current );
+            paths.push_back( Path( index ) );
+          }
+          catch ( ... )
+          {
+            paths.push_back( Path( current ) );
+          }
+        }
+        else
+        {
+          paths.push_back( Path( current ) );
+        }
+      }
 
       return paths;
     }
