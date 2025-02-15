@@ -1,10 +1,16 @@
 #pragma once
 
+#include <filesystem>
+#include <fstream>
+#include <optional>
+#include <sstream>
+#include <stdexcept>
 #include <string>
 
 #include <nlohmann/json.hpp>
 #include <yaml-cpp/yaml.h>
 
+#include "constants.hpp"
 #include "core.hpp"
 #include "util.hpp"
 
@@ -14,14 +20,57 @@ namespace kv
 {
   namespace io
   {
+    /**
+     * YAML
+     * ====
+     *
+     */
     // YAML -> Value
     inline Value yaml_to_value( const YAML::Node& node );
     // Value -> YAML
     inline YAML::Node value_to_yaml( const Value& value );
+
+    /**
+     * JSON
+     * ====
+     *
+     */
     // JSON -> Value
     inline Value json_to_value( const nlohmann::json& j );
     // Value -> JSON
     inline nlohmann::json value_to_json( const Value& value );
+
+    /**
+     * UTILS
+     * =====
+     */
+    inline constants::DOC_TYPE detect_format( const string& content )
+    {
+      string trimmed = util::str_trim( content );
+      if ( trimmed.empty() )
+      {
+        return constants::DOC_TYPE::UNKNOWN;
+      }
+
+      try
+      {
+        auto j = nlohmann::json::parse( trimmed );
+        return constants::DOC_TYPE::JSON;
+      }
+      catch ( ... )
+      {}
+
+      try
+      {
+        YAML::Load( trimmed );
+        return constants::DOC_TYPE::YAML;
+      }
+      catch ( ... )
+      {}
+
+      return constants::DOC_TYPE::UNKNOWN;
+    }
+
 
     inline bool check_yaml_ext( const string& filename )
     {
@@ -33,32 +82,36 @@ namespace kv
       return util::str_ends_with( filename, ".json" );
     }
 
-    // YAML -> Value
-    inline Value yaml_to_value( const YAML::Node& node )
+    /**
+     * YAML -> Value
+     * =============
+     *
+     */
+    inline Value yaml_to_value( const YAML::Node& yaml )
     {
-      if ( !node.IsDefined() || node.IsNull() )
+      if ( !yaml.IsDefined() || yaml.IsNull() )
       {
         return Value( nullptr );
       }
-      if ( node.IsScalar() )
+      else if ( yaml.IsScalar() )
       {
-        string str = node.as<string>();
+        string str = yaml.as<string>();
 
-        if ( node.Tag() == "tag:yaml.org,2002:bool" || util::str_to_lower( str ) == "true" || util::str_to_lower( str ) == "false" )
+        if ( yaml.Tag() == "tag:yaml.org,2002:bool" || util::str_to_lower( str ) == "true" || util::str_to_lower( str ) == "false" )
         {
           try
           {
-            return Value( node.as<bool>() );
+            return Value( yaml.as<bool>() );
           }
           catch ( ... )
           {}
         }
 
-        if ( node.Tag() != "tag:yaml.org,2002:str" )
+        if ( yaml.Tag() != "tag:yaml.org,2002:str" )
         {
           try
           {
-            int64_t val = node.as<int64_t>();
+            int64_t val = yaml.as<int64_t>();
             return Value( val );
           }
           catch ( ... )
@@ -66,7 +119,7 @@ namespace kv
 
           try
           {
-            return Value( node.as<double>() );
+            return Value( yaml.as<double>() );
           }
           catch ( ... )
           {}
@@ -74,158 +127,341 @@ namespace kv
 
         return Value( str );
       }
-      if ( node.IsSequence() )
+      else if ( yaml.IsSequence() )
       {
         Value::Array arr;
-        for ( const auto& item : node )
+
+        for ( const auto& item : yaml )
         {
           arr.push_back( yaml_to_value( item ) );
         }
+
         return Value( arr );
       }
-      if ( node.IsMap() )
+      else if ( yaml.IsMap() )
       {
         Value::Object obj;
-        for ( const auto& pair : node )
+
+        for ( const auto& pair : yaml )
         {
           string key = pair.first.as<string>();
           obj[key] = yaml_to_value( pair.second );
         }
+
         return Value( obj );
       }
+
       return Value( nullptr );
     }
 
-    // Value -> YAML
-    inline YAML::Node value_to_yaml( const Value& value )
+    /**
+     * Value -> YAML
+     * =============
+     *
+     */
+    inline YAML::Node value_to_yaml( const Value& v )
     {
-      if ( value.is_null() )
+      if ( v.is_null() )
       {
         return YAML::Node( YAML::NodeType::Null );
       }
-      if ( value.is_bool() )
+      else if ( v.is_bool() )
       {
-        return YAML::Node( get<bool>( value.data ) );
+        return YAML::Node( get<bool>( v.data ) );
       }
-      if ( value.is_int() )
+      else if ( v.is_int() )
       {
-        return YAML::Node( get<int64_t>( value.data ) );
+        return YAML::Node( get<int64_t>( v.data ) );
       }
-      if ( value.is_float() )
+      else if ( v.is_float() )
       {
-        return YAML::Node( get<double>( value.data ) );
+        return YAML::Node( get<double>( v.data ) );
       }
-      if ( value.is_string() )
+      else if ( v.is_string() )
       {
-        return YAML::Node( get<string>( value.data ) );
+        return YAML::Node( get<string>( v.data ) );
       }
-      if ( value.is_array() )
+      else if ( v.is_array() )
       {
         YAML::Node node;
-        for ( const auto& item : get<Value::Array>( value.data ) )
+
+        for ( const auto& item : get<Value::Array>( v.data ) )
         {
           node.push_back( value_to_yaml( item ) );
         }
+
         return node;
       }
-      if ( value.is_object() )
+      else if ( v.is_object() )
       {
         YAML::Node node;
-        for ( const auto& [key, val] : get<Value::Object>( value.data ) )
+
+        for ( const auto& [key, val] : get<Value::Object>( v.data ) )
         {
           node[key] = value_to_yaml( val );
         }
+
         return node;
       }
+
       return YAML::Node();
     }
 
-    // JSON을 Value로 변환
-    inline Value json_to_value( const nlohmann::json& j )
+    /**
+     * JSON -> Value
+     * =============
+     *
+     */
+    inline Value json_to_value( const nlohmann::json& json )
     {
-      if ( j.is_null() )
+      if ( json.is_null() )
       {
         return Value( nullptr );
       }
-      if ( j.is_boolean() )
+      else if ( json.is_boolean() )
       {
-        return Value( j.get<bool>() );
+        return Value( json.get<bool>() );
       }
-      if ( j.is_number_integer() )
+      else if ( json.is_number_integer() )
       {
-        return Value( j.get<int64_t>() );
+        return Value( json.get<int64_t>() );
       }
-      if ( j.is_number_float() )
+      else if ( json.is_number_float() )
       {
-        return Value( j.get<double>() );
+        return Value( json.get<double>() );
       }
-      if ( j.is_string() )
+      else if ( json.is_string() )
       {
-        return Value( j.get<string>() );
+        return Value( json.get<string>() );
       }
-      if ( j.is_array() )
+      else if ( json.is_array() )
       {
         Value::Array arr;
-        for ( const auto& item : j )
+
+        for ( const auto& item : json )
         {
           arr.push_back( json_to_value( item ) );
         }
+
         return Value( arr );
       }
-      if ( j.is_object() )
+      else if ( json.is_object() )
       {
         Value::Object obj;
-        for ( auto& [key, val] : j.items() )
-        {
-          obj[key] = json_to_value( val );
-        }
         return Value( obj );
       }
+
       return Value( nullptr );
     }
 
-    // JSON -> Value
-    inline nlohmann::json value_to_json( const Value& value )
+    /**
+     * JSON -> Value
+     * =============
+     *
+     */
+    inline nlohmann::json value_to_json( const Value& v )
     {
-      if ( value.is_null() )
+      if ( v.is_null() )
       {
         return nlohmann::json( nullptr );
       }
-      if ( value.is_bool() )
+      else if ( v.is_bool() )
       {
-        return nlohmann::json( get<bool>( value.data ) );
+        return nlohmann::json( get<bool>( v.data ) );
       }
-      if ( value.is_int() )
+      else if ( v.is_int() )
       {
-        return nlohmann::json( get<int64_t>( value.data ) );
+        return nlohmann::json( get<int64_t>( v.data ) );
       }
-      if ( value.is_float() )
+      else if ( v.is_float() )
       {
-        return nlohmann::json( get<double>( value.data ) );
+        return nlohmann::json( get<double>( v.data ) );
       }
-      if ( value.is_string() )
+      else if ( v.is_string() )
       {
-        return nlohmann::json( get<string>( value.data ) );
+        return nlohmann::json( get<string>( v.data ) );
       }
-      if ( value.is_array() )
+      else if ( v.is_array() )
       {
         nlohmann::json j = nlohmann::json::array();
-        for ( const auto& item : get<Value::Array>( value.data ) )
+
+        for ( const auto& item : get<Value::Array>( v.data ) )
         {
           j.push_back( value_to_json( item ) );
         }
+
         return j;
       }
-      if ( value.is_object() )
+
+      if ( v.is_object() )
       {
         nlohmann::json j = nlohmann::json::object();
-        for ( const auto& [key, val] : get<Value::Object>( value.data ) )
-        {
-          j[key] = value_to_json( val );
-        }
         return j;
       }
+
       return nlohmann::json();
+    }
+
+    inline Value open( const string& filename )
+    {
+      if ( !filesystem::exists( filename ) )
+      {
+        return Value( Value::Object{} );
+      }
+      else if ( check_yaml_ext( filename ) )
+      {
+        YAML::Node node = YAML::LoadFile( filename );
+        return yaml_to_value( node );
+      }
+      else if ( check_json_ext( filename ) )
+      {
+        ifstream file( filename );
+
+        if ( !file )
+        {
+          throw runtime_error( "FAILED TO LOAD: " + filename );
+        }
+
+        nlohmann::json j;
+        file >> j;
+
+        return json_to_value( j );
+      }
+
+      throw runtime_error( "FAILED TO LOAD UNKNOWN FORMAT: " + filename );
+    }
+
+    inline void write( const string& filename, const Value& value )
+    {
+      if ( check_yaml_ext( filename ) )
+      {
+        YAML::Node node = value_to_yaml( value );
+
+        YAML::Emitter emitter;
+        emitter << node;
+
+        ofstream file( filename );
+        if ( !file )
+        {
+          throw runtime_error( "FAILE TO WRITE: " + filename );
+        }
+
+        file << emitter.c_str();
+      }
+      else if ( check_json_ext( filename ) )
+      {
+        nlohmann::json j = value_to_json( value );
+        ofstream file( filename );
+
+        if ( !file )
+        {
+          throw runtime_error( "FAILE TO WRITE: " + filename );
+        }
+
+        file << j.dump( 2 );
+      }
+      else
+      {
+        throw runtime_error( "FAILE TO UNKNOEN WRITE: " + filename );
+      }
+    }
+
+    inline void write_raw( const string& filename, const string& content )
+    {
+      ofstream file( filename );
+
+      if ( !file )
+      {
+        throw runtime_error( "FAILE TO WRITE: " + filename );
+      }
+
+      file << content;
+    }
+
+
+    inline string write_stdout( const Value& value )
+    {
+      if ( value.is_null() )
+      {
+        return "null";
+      }
+      else if ( value.is_bool() )
+      {
+        return get<bool>( value.data ) ? "true" : "false";
+      }
+      else if ( value.is_int() )
+      {
+        return to_string( get<int64_t>( value.data ) );
+      }
+      else if ( value.is_float() )
+      {
+        ostringstream oss;
+        oss << get<double>( value.data );
+
+        return oss.str();
+      }
+      else if ( value.is_string() )
+      {
+        return get<string>( value.data );
+      }
+      else if ( value.is_array() )
+      {
+        string result = "[";
+        const auto& arr = get<Value::Array>( value.data );
+
+        for ( size_t i = 0; i < arr.size(); ++i )
+        {
+          if ( i > 0 )
+          {
+            result += " , ";
+          }
+
+          if ( arr[i].is_string() )
+          {
+            result += "\"" + get<string>( arr[i].data ) + "\"";
+          }
+          else
+          {
+            result += write_stdout( arr[i] );
+          }
+        }
+
+        result += "]";
+
+        return result;
+      }
+      else if ( value.is_object() )
+      {
+        string result = "{";
+        const auto& obj = get<Value::Object>( value.data );
+        bool first = true;
+
+        for ( const auto& [key, val] : obj )
+        {
+          if ( !first )
+          {
+            result += ", ";
+          }
+
+          first = false;
+          result += key + ": ";
+
+          if ( val.is_string() )
+          {
+            result += "\"" + get<string>( val.data ) + "\"";
+          }
+          else
+          {
+            result += write_stdout( val );
+          }
+        }
+
+        result += "}";
+
+        return result;
+      }
+
+      return "";
     }
   } // namespace io
 } // namespace kv
