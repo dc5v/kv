@@ -4,3 +4,4 @@ build/*
 *.yaml
 *.yml
 .deprecated/*
+tests/*
