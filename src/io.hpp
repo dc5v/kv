@@ -1,8 +1,6 @@
 #pragma once
 
-#include <filesystem>
 #include <fstream>
-#include <optional>
 #include <sstream>
 #include <stdexcept>
 #include <string>
@@ -20,31 +18,26 @@ namespace kv
 {
   namespace io
   {
-    /**
-     * YAML
-     * ====
-     *
-     */
-    // YAML -> Value
-    inline Value yaml_to_value( const YAML::Node& node );
-    // Value -> YAML
-    inline YAML::Node value_to_yaml( const Value& value );
+    inline kv::Value yaml_to_value( const YAML::Node& node );
+    inline YAML::Node value_to_yaml( const kv::Value& value );
+    inline kv::Value json_to_value( const nlohmann::json& j );
+    inline nlohmann::json value_to_json( const kv::Value& value );
 
-    /**
-     * JSON
-     * ====
-     *
-     */
-    // JSON -> Value
-    inline Value json_to_value( const nlohmann::json& j );
-    // Value -> JSON
-    inline nlohmann::json value_to_json( const Value& value );
+    inline constants::DOC_TYPE check_filename_ext( const string& filename )
+    {
+      if ( util::str_ends_with( filename, ".yaml" ) || util::str_ends_with( filename, ".yml" ) )
+      {
+        return constants::YAML;
+      }
+      else if ( util::str_ends_with( filename, ".json" ) )
+      {
+        return constants::JSON;
+      }
 
-    /**
-     * UTILS
-     * =====
-     */
-    inline constants::DOC_TYPE detect_format( const string& content )
+      return constants::UNKNOWN;
+    }
+
+    inline constants::DOC_TYPE detect_doc_type( const string& content )
     {
       string trimmed = util::str_trim( content );
       if ( trimmed.empty() )
@@ -71,27 +64,16 @@ namespace kv
       return constants::DOC_TYPE::UNKNOWN;
     }
 
-
-    inline bool check_yaml_ext( const string& filename )
-    {
-      return util::str_ends_with( filename, ".yaml" ) || util::str_ends_with( filename, ".yml" );
-    }
-
-    inline bool check_json_ext( const string& filename )
-    {
-      return util::str_ends_with( filename, ".json" );
-    }
-
     /**
      * YAML -> Value
      * =============
      *
      */
-    inline Value yaml_to_value( const YAML::Node& yaml )
+    inline kv::Value yaml_to_value( const YAML::Node& yaml )
     {
       if ( !yaml.IsDefined() || yaml.IsNull() )
       {
-        return Value( nullptr );
+        return kv::Value( nullptr );
       }
       else if ( yaml.IsScalar() )
       {
@@ -101,46 +83,28 @@ namespace kv
         {
           try
           {
-            return Value( yaml.as<bool>() );
+            return kv::Value( yaml.as<bool>() );
           }
           catch ( ... )
           {}
         }
 
-        if ( yaml.Tag() != "tag:yaml.org,2002:str" )
-        {
-          try
-          {
-            int64_t val = yaml.as<int64_t>();
-            return Value( val );
-          }
-          catch ( ... )
-          {}
-
-          try
-          {
-            return Value( yaml.as<double>() );
-          }
-          catch ( ... )
-          {}
-        }
-
-        return Value( str );
+        return kv::Value( str );
       }
       else if ( yaml.IsSequence() )
       {
-        Value::Array arr;
+        kv::Value::Array arr;
 
         for ( const auto& item : yaml )
         {
           arr.push_back( yaml_to_value( item ) );
         }
 
-        return Value( arr );
+        return kv::Value( arr );
       }
       else if ( yaml.IsMap() )
       {
-        Value::Object obj;
+        kv::Value::Object obj;
 
         for ( const auto& pair : yaml )
         {
@@ -148,10 +112,10 @@ namespace kv
           obj[key] = yaml_to_value( pair.second );
         }
 
-        return Value( obj );
+        return kv::Value( obj );
       }
 
-      return Value( nullptr );
+      return kv::Value( nullptr );
     }
 
     /**
@@ -159,7 +123,7 @@ namespace kv
      * =============
      *
      */
-    inline YAML::Node value_to_yaml( const Value& v )
+    inline YAML::Node value_to_yaml( const kv::Value& v )
     {
       if ( v.is_null() )
       {
@@ -185,7 +149,7 @@ namespace kv
       {
         YAML::Node node;
 
-        for ( const auto& item : get<Value::Array>( v.data ) )
+        for ( const auto& item : get<kv::Value::Array>( v.data ) )
         {
           node.push_back( value_to_yaml( item ) );
         }
@@ -196,7 +160,7 @@ namespace kv
       {
         YAML::Node node;
 
-        for ( const auto& [key, val] : get<Value::Object>( v.data ) )
+        for ( const auto& [key, val] : get<kv::Value::Object>( v.data ) )
         {
           node[key] = value_to_yaml( val );
         }
@@ -212,46 +176,46 @@ namespace kv
      * =============
      *
      */
-    inline Value json_to_value( const nlohmann::json& json )
+    inline kv::Value json_to_value( const nlohmann::json& json )
     {
-      if ( json.is_null() )
+      if ( json.is_boolean() )
       {
-        return Value( nullptr );
-      }
-      else if ( json.is_boolean() )
-      {
-        return Value( json.get<bool>() );
+        return kv::Value( json.get<bool>() );
       }
       else if ( json.is_number_integer() )
       {
-        return Value( json.get<int64_t>() );
+        return kv::Value( json.get<int64_t>() );
       }
       else if ( json.is_number_float() )
       {
-        return Value( json.get<double>() );
+        return kv::Value( json.get<double>() );
       }
       else if ( json.is_string() )
       {
-        return Value( json.get<string>() );
+        return kv::Value( json.get<string>() );
       }
       else if ( json.is_array() )
       {
-        Value::Array arr;
+        kv::Value::Array arr;
 
         for ( const auto& item : json )
         {
           arr.push_back( json_to_value( item ) );
         }
 
-        return Value( arr );
+        return kv::Value( arr );
       }
       else if ( json.is_object() )
       {
-        Value::Object obj;
-        return Value( obj );
+        kv::Value::Object obj;
+        return kv::Value( obj );
+      }
+      else if ( json.is_null() )
+      {
+        return kv::Value( nullptr );
       }
 
-      return Value( nullptr );
+      return kv::Value( nullptr );
     }
 
     /**
@@ -259,23 +223,20 @@ namespace kv
      * =============
      *
      */
-    inline nlohmann::json value_to_json( const Value& v )
+    inline nlohmann::json value_to_json( const kv::Value& v )
     {
-      if ( v.is_null() )
-      {
-        return nlohmann::json( nullptr );
-      }
-      else if ( v.is_bool() )
+
+      if ( v.is_bool() )
       {
         return nlohmann::json( get<bool>( v.data ) );
-      }
-      else if ( v.is_int() )
-      {
-        return nlohmann::json( get<int64_t>( v.data ) );
       }
       else if ( v.is_float() )
       {
         return nlohmann::json( get<double>( v.data ) );
+      }
+      else if ( v.is_int() )
+      {
+        return nlohmann::json( get<int64_t>( v.data ) );
       }
       else if ( v.is_string() )
       {
@@ -285,41 +246,46 @@ namespace kv
       {
         nlohmann::json j = nlohmann::json::array();
 
-        for ( const auto& item : get<Value::Array>( v.data ) )
+        for ( const auto& item : get<kv::Value::Array>( v.data ) )
         {
           j.push_back( value_to_json( item ) );
         }
 
         return j;
       }
-
-      if ( v.is_object() )
+      else if ( v.is_object() )
       {
         nlohmann::json j = nlohmann::json::object();
         return j;
+      }
+      else if ( v.is_null() )
+      {
+        return nlohmann::json( nullptr );
       }
 
       return nlohmann::json();
     }
 
-    inline Value open( const string& filename )
+    inline kv::Value open( const string& filename )
     {
-      if ( !filesystem::exists( filename ) )
+      const constants::DOC_TYPE type = check_filename_ext( filename );
+
+      if ( type == constants::UNKNOWN )
       {
-        return Value( Value::Object{} );
+        return kv::Value( kv::Value::Object{} );
       }
-      else if ( check_yaml_ext( filename ) )
+      if ( type == constants::YAML )
       {
         YAML::Node node = YAML::LoadFile( filename );
         return yaml_to_value( node );
       }
-      else if ( check_json_ext( filename ) )
+      else if ( type == constants::JSON )
       {
         ifstream file( filename );
 
         if ( !file )
         {
-          throw runtime_error( "FAILED TO LOAD: " + filename );
+          throw runtime_error( "FAILED TO OPEN: " + filename );
         }
 
         nlohmann::json j;
@@ -328,41 +294,43 @@ namespace kv
         return json_to_value( j );
       }
 
-      throw runtime_error( "FAILED TO LOAD UNKNOWN FORMAT: " + filename );
+      throw runtime_error( "FAILED TO OPEN(UNKNOWN FILE): " + filename );
     }
 
-    inline void write( const string& filename, const Value& value )
+    inline void write( const string& filename, const kv::Value& value )
     {
-      if ( check_yaml_ext( filename ) )
+      const constants::DOC_TYPE type = check_filename_ext( filename );
+
+      if ( type == constants::YAML )
       {
         YAML::Node node = value_to_yaml( value );
-
         YAML::Emitter emitter;
-        emitter << node;
 
+        emitter << node;
         ofstream file( filename );
+
         if ( !file )
         {
-          throw runtime_error( "FAILE TO WRITE: " + filename );
+          throw runtime_error( "FAILED TO WRITE YAML: " + filename );
         }
 
         file << emitter.c_str();
       }
-      else if ( check_json_ext( filename ) )
+      else if ( type == constants::JSON )
       {
         nlohmann::json j = value_to_json( value );
         ofstream file( filename );
 
         if ( !file )
         {
-          throw runtime_error( "FAILE TO WRITE: " + filename );
+          throw runtime_error( "FAILED TO WRITE JSON: " + filename );
         }
 
         file << j.dump( 2 );
       }
       else
       {
-        throw runtime_error( "FAILE TO UNKNOEN WRITE: " + filename );
+        throw runtime_error( "FAILED TO WRITE(UNKNOWN FORMAT): " + filename );
       }
     }
 
@@ -372,20 +340,15 @@ namespace kv
 
       if ( !file )
       {
-        throw runtime_error( "FAILE TO WRITE: " + filename );
+        throw runtime_error( "CFAILED TO WRITE(RAW): " + filename );
       }
 
       file << content;
     }
 
-
-    inline string write_stdout( const Value& value )
+    inline string to_oneline_yaml( const kv::Value& value )
     {
-      if ( value.is_null() )
-      {
-        return "null";
-      }
-      else if ( value.is_bool() )
+      if ( value.is_bool() )
       {
         return get<bool>( value.data ) ? "true" : "false";
       }
@@ -407,13 +370,13 @@ namespace kv
       else if ( value.is_array() )
       {
         string result = "[";
-        const auto& arr = get<Value::Array>( value.data );
+        const vector<kv::Value>& arr = get<kv::Value::Array>( value.data );
 
         for ( size_t i = 0; i < arr.size(); ++i )
         {
           if ( i > 0 )
           {
-            result += " , ";
+            result += ", ";
           }
 
           if ( arr[i].is_string() )
@@ -422,7 +385,7 @@ namespace kv
           }
           else
           {
-            result += write_stdout( arr[i] );
+            result += to_oneline_yaml( arr[i] );
           }
         }
 
@@ -433,10 +396,10 @@ namespace kv
       else if ( value.is_object() )
       {
         string result = "{";
-        const auto& obj = get<Value::Object>( value.data );
+        const auto& obj = get<kv::Value::Object>( value.data );
         bool first = true;
 
-        for ( const auto& [key, val] : obj )
+        for ( const auto& [k, v] : obj )
         {
           if ( !first )
           {
@@ -444,21 +407,25 @@ namespace kv
           }
 
           first = false;
-          result += key + ": ";
+          result += k + ": ";
 
-          if ( val.is_string() )
+          if ( v.is_string() )
           {
-            result += "\"" + get<string>( val.data ) + "\"";
+            result += "\"" + get<string>( v.data ) + "\"";
           }
           else
           {
-            result += write_stdout( val );
+            result += to_oneline_yaml( v );
           }
         }
 
         result += "}";
 
         return result;
+      }
+      else if ( value.is_null() )
+      {
+        return "null";
       }
 
       return "";

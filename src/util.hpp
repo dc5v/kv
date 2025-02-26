@@ -44,26 +44,27 @@ namespace kv
       }
 
       size_t last = str.find_last_not_of( " \t\n\r" );
+
       return str.substr( first, last - first + 1 );
     }
 
-    inline vector<string> str_split( const string& str, const string& d )
+    inline vector<string> str_split( const string& str, const string& delimiter )
     {
       vector<string> tokens;
-      if ( d.empty() )
+      if ( delimiter.empty() )
       {
         tokens.push_back( str );
         return tokens;
       }
 
       size_t start = 0;
-      size_t end = str.find( d );
+      size_t end = str.find( delimiter );
 
       while ( end != string::npos )
       {
         tokens.push_back( str.substr( start, end - start ) );
-        start = end + d.length();
-        end = str.find( d, start );
+        start = end + delimiter.length();
+        end = str.find( delimiter, start );
       }
 
       tokens.push_back( str.substr( start ) );
@@ -84,10 +85,12 @@ namespace kv
       transform( result.begin(), result.end(), result.begin(), ::toupper );
       return result;
     }
+    
 
     inline string str_escape_tab( const string& str )
     {
       string result;
+
       for ( char c : str )
       {
         if ( c == '\t' )
@@ -117,8 +120,10 @@ namespace kv
       int counter = 0;
       do
       {
+
         string suffix = counter > 0 ? "-" + to_string( ++counter ) : "";
         filename = "/tmp/kv-" + to_string( epoch_ns() ) + "-" + to_string( dis( gen ) ) + suffix + "." + ext;
+
       } while ( access( filename.c_str(), F_OK ) == 0 );
 
       return filename;
@@ -134,5 +139,6 @@ namespace kv
 
       return select( STDIN_FILENO + 1, &fds, nullptr, nullptr, &timeout ) > 0;
     }
+    
   } // namespace util
 } // namespace kv
