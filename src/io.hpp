@@ -89,6 +89,24 @@ namespace kv
           {}
         }
 
+        if ( yaml.Tag() != "tag:yaml.org,2002:str" )
+        {
+          try
+          {
+            int64_t val = yaml.as<int64_t>();
+            return kv::Value( val );
+          }
+          catch ( ... )
+          {}
+
+          try
+          {
+            return kv::Value( yaml.as<double>() );
+          }
+          catch ( ... )
+          {}
+        }
+
         return kv::Value( str );
       }
       else if ( yaml.IsSequence() )
