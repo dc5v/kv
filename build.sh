@@ -4,6 +4,22 @@ OUTPUT_DIR=./build
 OUTPUT_NAME=kv
 INSTALL_DIR=/usr/local/bin
 
+OPT_CLEAN=false
+OPT_INSTALL=false
+
+README_CONTENT="[HELP]
+
+$(cat README 2>/dev/null)"
+README_HELP="-DREADME_HELP=R\"HELP($README_CONTENT)HELP\""
+
+for arg in "$@"; do
+  if [ "$arg" == "--clean" ]; then
+    OPT_CLEAN=true
+  elif [ "$arg" == "--install" ]; then
+    OPT_INSTALL=true
+  fi
+done
+
 if [ ! -f "/usr/include/yaml-cpp/yaml.h" ] && [ ! -f "/usr/local/include/yaml-cpp/yaml.h" ]; then
   echo "[ERROR] yaml-cpp not found"
   exit 1
@@ -22,8 +38,18 @@ else
 fi
 
 echo "[BUILD]"
-rmdir -rf $OUTPUT_DIR
-g++ -std=c++17 -O2 -Wall -Wextra src/main.cpp -o $OUTPUT_DIR/$OUTPUT_NAME -lyaml-cpp $JSON_INCLUDE
+
+## CLEAN
+## =====
+## 
+if [ "$OPT_CLEAN" = true ]; then
+  rm -rf $OUTPUT_DIR 2>/dev/null
+else
+  rm -rf $OUTPUT_DIR/$OUTPUT_NAME 2>/dev/null
+fi
+
+mkdir -p $OUTPUT_DIR 2>/dev/null
+g++ -std=c++17 -O2 -Wall -Wextra "$README_HELP" src/main.cpp -o $OUTPUT_DIR/$OUTPUT_NAME -lyaml-cpp $JSON_INCLUDE
 
 if [ ! $? -eq 0 ]; then
   echo "[BUILD] FAILED"
@@ -32,7 +58,10 @@ fi
 
 echo "[BUILD] SUCCESS"
 
-if [ "$1" == "--install" ]; then
+## INSTALL
+## =======
+##
+if [ "$OPT_INSTALL" = true ]; then
   echo "[INSTALL] $INSTALL_DIR"
   sudo cp $OUTPUT_DIR/$OUTPUT_NAME $INSTALL_DIR/
 

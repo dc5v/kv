@@ -1,5 +1,9 @@
 #include <string>
 
+#ifndef README_HELP
+#define README_HELP ""
+#endif
+
 #pragma once
 
 using namespace std;
@@ -45,6 +49,8 @@ namespace kv
           return "unknown";
       }
     }
+
+    constexpr const char* HELP = README_HELP;
   } // namespace constants
 
 

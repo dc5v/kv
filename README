@@ -1,9 +1,8 @@
-▄   
-█▄▀ █ █
-▀ ▀  ▀ 
-▀▀▀▀▀▀▀
-JSON/YAML Key-Value Store
-=========================
+ ▄▄▄▄▄▄▄▄▄▄▄
+█░ ▄        █░   
+█░ █▄▀ █ █  █░
+█░ ▀ ▀  ▀   █░
+ ▀▀▀▀▀▀▀▀▀▀▀  
 
 NAME
   kv - JSON/YAML Key-Value store utility for bash shell
@@ -228,3 +227,5 @@ LICENSE
 
 SEE ALSO
   jq(1), yq(1), jo(1), bash(1)
+
+  
