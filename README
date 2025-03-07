@@ -1,29 +1,230 @@
-```
-▄     
+▄   
 █▄▀ █ █
 ▀ ▀  ▀ 
 ▀▀▀▀▀▀▀
 JSON/YAML Key-Value Store
--------------------------
+=========================
 
-kv [file]
+NAME
+  kv - JSON/YAML Key-Value store utility for bash shell
 
-stdin
+SYNOPSIS
+  kv [filename]
+  kv <filename> <command> <path> [options]
 
-FD=$(curl https://sh.dc5v.com/test.json | kv)
+DESCRIPTION
+  'kv' is a CLI tool for manipulating JSON/YAML files in bash scripts.
+  Simple read/write operations without complex query languages.
 
-kv <filename> get <nodes>
-kv <filename> set <nodes> [value]
-kv <filename> remove <nodes>
-kv <filename> type <nodes>
-kv <filename> empty <nodes>
-kv <filename> keys <nodes>
-kv <filename> export <format>
-kv <filename> array get <nodes> [range]
-kv <filename> array set <nodes> [values...]
-kv <filename> array push <nodes> [values...]
-kv <filename> array shift <nodes> <n>
-kv <filename> array remove <nodes> <range>
-kv <filename> array length <nodes>
-kv <filename> array type <nodes> <index>
-```
+  Key features:
+    - Familiar path notation syntax 
+    - Automatic type detection
+    - Array object manipulation support
+    - Format conversion JSON/YAML
+    - Shell-friendly output format
+
+INITIALIZATION
+  1. Import fomr stdin:
+    - curl -s https://... | kv data.json
+    - cat input.yaml | kv output.json
+    - FD=$(curl -s https://... | kv) # Auto generate tmp file/filename
+  2. Create:
+    - echo '{}' | kv config.json
+
+  If file is omitted, creates a temporary file and prints its path.
+
+COMMANDS
+  get <path> [options]
+    Read value at path.
+
+    --default-value <value>
+      Fallback value. Return value if path doesn't exist
+
+    --default-type <type> (default: string)
+      Fallback value type. Type hint for default value 
+
+    Output:
+      • Scalars: value as string
+      • Arrays: one element per line
+      • Objects: '\t'(key<TAB>) value per line
+
+  set <path> [value] [options]
+    Write value to path.
+
+    Set-Options:
+      --parents, -p
+        Create parent paths automatically
+
+      --type <type>
+        Set value's type: string|number|boolean|null|array|object
+
+      --from-file <filename>
+        Read value from file
+
+      --from-json
+        Parse stdin/file JSON format
+
+      --from-yaml
+        Parse stdin/file YAML format
+
+  empty <path>
+    Returns exit code 0 = empty, 1 = not empty.
+     (empty = null| undefined | "" | [] | {})
+
+  keys <path>
+    List all keys in object at path, one per line.
+
+  export <format> [--pretty]
+    Convert file to format (json or yaml).
+
+    --pretty
+      Format JSON with indentation
+
+  array <sub-command> <path> [options]
+    Array Sub-commands:
+
+    get <path> [index|range]
+      Get elements (index: integer, range: start_index..end_index)
+
+    set <path> [values]
+      Replace entire array
+
+    push <path> [values]
+      Push back elements
+
+    remove <path> [index|range]
+      Remove elements (index: integer, range: start_index..end_index)
+
+    shift <path> <n>
+      Shift array (n must not be 0. n>0: left, n<0: right)
+
+    length <path>
+      Get length array
+
+    type <path> <index>
+      Get type in array
+
+    Array options:
+      --type <type>            Set type all values
+      --value-string  <value>  Add string value
+      --value-number  <value>  Add number value
+      --value-boolean <value>  Add boolean value
+      --value-null             Add null value
+
+PATH SYNTAX
+  Familiar path notation syntax supported. 
+  
+  ----------------------------------------------------
+  KEY            | PROPERTY
+  ----------------------------------------------------
+  .              | Root
+  node1.node2    | Nested object
+  items[0]       | Array element
+  items[-1]      | Negative index (last index element)
+  users[0].email | Array-Nested Combined notation
+  ----------------------------------------------------
+
+RANGE SYNTAX
+  Inclusive ranges for array operations
+
+  ----------------------------------------------------
+  RANGE          | PROPERTY
+  ----------------------------------------------------
+   0..2          | 0, 1, 2 index elements
+  -3..-1         | Last 3 elements
+   1..-1         | All except first
+  ----------------------------------------------------
+         
+
+EXIT STATUS
+  ----------------------------------------------------
+  CODE           | PROPERTY
+  ----------------------------------------------------
+  0              | Success
+  1              | Bad path 
+                 | (missing, bad syntax, wrong type)
+  2              | Bad arguments (invalid arguments)
+  3              | I/O error (file/parse error)
+  ----------------------------------------------------
+
+EXAMPLES
+  INITIALIZE
+    FD="config.json"; echo '{}' | kv "$FD" 
+    # OR
+    FD=$(curl https:// | kv) # Auto generate tmp filename
+
+  SET VALUES
+    kv "$FD" set app.name "MY-APP-NAME" -p
+    kv "$FD" set app.port 8080 --type number -p
+
+  GET VALUES
+    kv "$FD" get app.name
+    kv "$FD" get missing --default-value "default"
+
+  ARRAY HANDLE
+    kv "$FD" set          items.arr --type array -parents
+    kv "$FD" array push   items.arr "a" "b" "c"
+    kv "$FD" array get    items.arr 0
+    kv "$FD" array get    items.arr 10 -default-value "default"
+    kv "$FD" array get    items.arr 0..2
+    kv "$FD" array remove items.arr -1
+
+FILES
+  Supported formats (detect filename ext.):
+    '.json'          JSON format
+    '.yaml'|'.yml'   YAML format
+
+ENVIRONMENT
+  No required special environment values.
+
+DEPENDENCIES
+  • C++17 compiler
+  • nlohmann/json (MIT License, header-only)
+  • yaml-cpp (MIT License)
+
+BUGS
+  https://github.com/dc5v/kv/issues
+
+  Include:
+    • Failed commands and result 
+    • Expected vs actual behavior
+    • File content (if shareable)
+    • 'kv' Version
+
+CONTRIBUTING
+  https://github.com/dc5v/kv
+
+  Contributions welcome
+  > But I'm a bit introverted. so please be patient with me.
+  > Not trying to be dismissive—I genuinely appreciate your interest.
+  > Just might take me a bit to respond.
+
+  If you would like to contribute:
+    • FEEL FREE to suggest better styles (but please keep Allman braces style)
+      ---------
+    • Test your changes with sample files
+    • Update docs if you change behavior
+    • Examples are always appreciated
+
+AUTHORS
+  kinomoto <dev@dc5v.com>
+
+LICENSE
+  MIT License - see [LICENSE](LICENSE) file for details.
+
+3RD-PARTY LICENSES
+(but please keep Allman braces style)  This project uses the following open-source libraries:
+
+  - nlohmann/json
+    https://github.com/nlohmann/json (MIT License)
+    --------------------------------
+
+  - yaml-cpp
+    https://github.com/jbeder/yaml-cpp (MIT License)
+    ----------------------------------
+
+  Full license texts are included in the LICENSE file.
+                                         -------
+
+SEE ALSO
+  jq(1), yq(1), jo(1), bash(1)

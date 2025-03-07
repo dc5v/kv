@@ -26,9 +26,9 @@ namespace kv
       // clang-format on
     };
 
-    inline vector<Path> str_to_paths( const string& path_str, const bool is_tolerant = false )
+    inline vector<Path> str_to_paths( const string& path, const bool is_tolerant = false )
     {
-      if ( path_str == "." || path_str.empty() )
+      if ( path == "." || path.empty() )
       {
         return {};
       }
@@ -37,9 +37,9 @@ namespace kv
       bool in_bracket = false;
       vector<Path> paths;
 
-      for ( size_t i = 0; i < path_str.length(); ++i )
+      for ( size_t i = 0; i < path.length(); ++i )
       {
-        char c = path_str[i];
+        char c = path[i];
 
         if ( c == '[' )
         {
