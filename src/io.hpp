@@ -1,6 +1,7 @@
 #pragma once
 
 #include <fstream>
+#include <iostream>
 #include <sstream>
 #include <stdexcept>
 #include <string>
@@ -303,7 +304,7 @@ namespace kv
 
         if ( !file )
         {
-          throw runtime_error( "FAILED TO OPEN: " + filename );
+          throw runtime_error( "I/O: FAILED TO OPEN - " + filename );
         }
 
         nlohmann::json j;
@@ -312,7 +313,7 @@ namespace kv
         return json_to_value( j );
       }
 
-      throw runtime_error( "FAILED TO OPEN(UNKNOWN FILE): " + filename );
+      throw runtime_error( "I/O: FAILED TO OPEN(UNKNOWN FILE) - " + filename );
     }
 
     inline void write( const string& filename, const kv::Value& value )
@@ -329,7 +330,7 @@ namespace kv
 
         if ( !file )
         {
-          throw runtime_error( "FAILED TO WRITE YAML: " + filename );
+          throw runtime_error( "I/O: FAILED TO WRITE YAML - " + filename );
         }
 
         file << emitter.c_str();
@@ -341,14 +342,14 @@ namespace kv
 
         if ( !file )
         {
-          throw runtime_error( "FAILED TO WRITE JSON: " + filename );
+          throw runtime_error( "I/O: FAILED TO WRITE JSON - " + filename );
         }
 
         file << j.dump( 2 );
       }
       else
       {
-        throw runtime_error( "FAILED TO WRITE(UNKNOWN FORMAT): " + filename );
+        throw runtime_error( "I/O: FAILED TO WRITE(UNKNOWN FORMAT) - " + filename );
       }
     }
 
@@ -358,7 +359,7 @@ namespace kv
 
       if ( !file )
       {
-        throw runtime_error( "CFAILED TO WRITE(RAW): " + filename );
+        throw runtime_error( "I/O: FAILED TO WRITE(RAW) - " + filename );
       }
 
       file << content;
@@ -447,6 +448,55 @@ namespace kv
       }
 
       return "";
+    }
+
+    inline int read_stdin( const string& dest )
+    {
+      string content, line;
+      while ( getline( cin, line ) )
+      {
+        content += line + "\n";
+      }
+
+      string filename;
+      constants::DOC_TYPE type = io::detect_doc_type( content );
+
+      if ( !dest.empty() )
+      {
+        filename = dest;
+      }
+      else
+      {
+        if ( type == constants::JSON )
+        {
+          filename = util::generate_tmp_filename( "json" );
+        }
+        else if ( type == constants::YAML )
+        {
+          filename = util::generate_tmp_filename( "yaml" );
+        }
+        else
+        {
+          filename = util::generate_tmp_filename( "txt" );
+        }
+      }
+
+      try
+      {
+        write_raw( filename, content );
+
+        if ( dest.empty() )
+        {
+          cout << filename << endl;
+        }
+      }
+      catch ( const exception& e )
+      {
+        cerr << "[ERROR] I/O FAILED TO WRITE FILE (STDIN) - " << e.what() << endl;
+        return static_cast<int>( constants::EXIT_CODE::IO_ERR );
+      }
+
+      return 0;
     }
   } // namespace io
 } // namespace kv

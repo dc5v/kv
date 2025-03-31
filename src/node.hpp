@@ -26,7 +26,7 @@ namespace kv
       // clang-format on
     };
 
-    inline vector<Path> str_to_paths( const string& path, const bool is_tolerant = false )
+    inline vector<Path> str_parse_to_paths( const string& path, const bool is_tolerant = false )
     {
       if ( path == "." || path.empty() )
       {
@@ -45,7 +45,7 @@ namespace kv
         {
           if ( in_bracket && !is_tolerant )
           {
-            throw runtime_error( "Bad [ - " + to_string( i ) );
+            throw runtime_error( "FAILED TO PARSE STRING TO PATH: BAD [ - " + to_string( i ) );
           }
 
           if ( in_bracket && is_tolerant )
@@ -85,7 +85,7 @@ namespace kv
                 }
                 else
                 {
-                  throw runtime_error( "Bad array index - " + current );
+                  throw runtime_error( "FAILED TO PARSE STRING TO PATH: BAD ARRAY INDEX - " + current );
                 }
               }
             }
@@ -97,7 +97,7 @@ namespace kv
           {
             if ( !is_tolerant )
             {
-              throw runtime_error( "Bad ] - " + to_string( i ) );
+              throw runtime_error( "FAILED TO PARSE STRING TO PATH: BAD ] - " + to_string( i ) );
             }
 
             current += c;
@@ -119,7 +119,7 @@ namespace kv
 
       if ( in_bracket && !is_tolerant )
       {
-        throw runtime_error( "No close [" );
+        throw runtime_error( "FAILED TO PARSE STRING TO PATH: NO CLOSE [" );
       }
 
       if ( !current.empty() )

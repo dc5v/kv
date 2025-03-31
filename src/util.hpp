@@ -110,7 +110,7 @@ namespace kv
       return chrono::duration_cast<chrono::nanoseconds>( chrono::system_clock::now().time_since_epoch() ).count();
     }
 
-    inline string gen_tmp_filename( const string& ext )
+    inline string generate_tmp_filename( const string& ext )
     {
       random_device rd;
       mt19937 gen( rd() );
