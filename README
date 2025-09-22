@@ -5,7 +5,7 @@
  ▀▀▀▀▀▀▀▀▀▀▀  
 
 NAME
-  kv - JSON/YAML Key-Value store utility for bash shell
+  kv - JSON/YAML Key-Value store utility for bash/shell scripts
 
 SYNOPSIS
   kv [filename]
