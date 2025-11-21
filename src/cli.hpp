@@ -507,14 +507,14 @@ namespace kv
         else if ( array_cmd == "set" )
         {
           vector<string> values;
-          string __type;
-          bool __value = false;
+          string opt_type;
+          bool opt_value = false;
 
           for ( size_t i = 1; i < args.size(); ++i )
           {
             if ( args[i] == "--values" )
             {
-              __value = true;
+              opt_value = true;
 
               while ( ++i < args.size() && !util::str_starts_with( args[i], "--" ) )
               {
@@ -525,7 +525,7 @@ namespace kv
             }
             else if ( args[i] == "--type" && i + 1 < args.size() )
             {
-              __type = args[++i];
+              opt_type = args[++i];
             }
             else if ( args[i] == "--value-string" )
             {
@@ -533,7 +533,7 @@ namespace kv
               {
                 values.push_back( args[i] );
 
-                if ( !__type.empty() )
+                if ( !opt_type.empty() )
                 {
                   break;
                 }
@@ -547,9 +547,9 @@ namespace kv
               {
                 values.push_back( args[i] );
 
-                if ( __type.empty() )
+                if ( opt_type.empty() )
                 {
-                  __type = "number";
+                  opt_type = "number";
                 }
               }
 
@@ -561,9 +561,9 @@ namespace kv
               {
                 values.push_back( args[i] );
 
-                if ( __type.empty() )
+                if ( opt_type.empty() )
                 {
-                  __type = "boolean";
+                  opt_type = "boolean";
                 }
               }
 
@@ -573,12 +573,12 @@ namespace kv
             {
               values.push_back( "" );
 
-              if ( __type.empty() )
+              if ( opt_type.empty() )
               {
-                __type = "null";
+                opt_type = "null";
               }
             }
-            else if ( !util::str_starts_with( args[i], "--" ) && !__value && values.empty() )
+            else if ( !util::str_starts_with( args[i], "--" ) && !opt_value && values.empty() )
             {
               for ( size_t j = i; j < args.size() && !util::str_starts_with( args[j], "--" ); ++j )
               {
@@ -594,13 +594,13 @@ namespace kv
 
           for ( const auto& val : values )
           {
-            if ( __type == "null" )
+            if ( opt_type == "null" )
             {
               new_array.push_back( kv::Value( nullptr ) );
             }
             else
             {
-              new_array.push_back( kv::Value::str_to_value( val, __type ) );
+              new_array.push_back( kv::Value::str_to_value( val, opt_type ) );
             }
           }
 

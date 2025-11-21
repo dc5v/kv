@@ -149,8 +149,8 @@ namespace kv
       String str = src;
       String type = type_hint;
 
-      str = util::str_trim( ( kv::util::str_to_lower( kv::util::str_trim( str ) ) ) );
-      type = util::str_trim( ( kv::util::str_to_lower( kv::util::str_trim( type ) ) ) );
+      str = kv::util::str_to_lower( kv::util::str_trim( str ) );
+      type = kv::util::str_to_lower( kv::util::str_trim( type ) );
 
       if ( type == "null" )
       {

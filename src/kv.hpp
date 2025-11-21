@@ -64,17 +64,17 @@ namespace kv
     if ( command == "export" )
     {
       string format = args[2];
-      bool __pretty = false;
+      bool opt_pretty = false;
 
       for ( size_t i = 3; i < args.size(); ++i )
       {
         if ( args[i] == "--pretty" )
         {
-          __pretty = true;
+          opt_pretty = true;
         }
       }
 
-      return cli::exports_cmd( filename, format, __pretty );
+      return cli::exports_cmd( filename, format, opt_pretty );
     }
 
 
@@ -86,22 +86,22 @@ namespace kv
     string path = args[2];
     if ( command == "get" )
     {
-      string __default_value;
-      string __default_type = "string";
+      string opt_default_value;
+      string opt_default_type = "string";
 
       for ( size_t i = 3; i < args.size(); ++i )
       {
         if ( args[i] == "--default-value" && i + 1 < args.size() )
         {
-          __default_value = args[++i];
+          opt_default_value = args[++i];
         }
         else if ( args[i] == "--default-type" && i + 1 < args.size() )
         {
-          __default_type = args[++i];
+          opt_default_type = args[++i];
         }
       }
 
-      return cli::get_cmd( filename, path, __default_value, __default_type );
+      return cli::get_cmd( filename, path, opt_default_value, opt_default_type );
     }
 
     //  █▀▀ █▀▀ ▀█▀
@@ -111,47 +111,47 @@ namespace kv
     //
     else if ( command == "set" )
     {
-      string __value;
-      string __type;
-      bool __parents = false;
-      string __from_format;
-      string __from_file;
-      string __split;
+      string opt_value;
+      string opt_type;
+      bool opt_parents = false;
+      string opt_from_format;
+      string opt_from_file;
+      string opt_split;
 
       if ( args.size() > 3 && !util::str_starts_with( args[3], "--" ) )
       {
-        __value = args[3];
+        opt_value = args[3];
       }
 
       for ( size_t i = 3; i < args.size(); ++i )
       {
         if ( args[i] == "--type" && i + 1 < args.size() )
         {
-          __type = args[++i];
+          opt_type = args[++i];
         }
         else if ( args[i] == "-p" || args[i] == "--parents" )
         {
-          __parents = true;
+          opt_parents = true;
         }
         else if ( args[i] == "--from-json" )
         {
-          __from_format = "json";
+          opt_from_format = "json";
         }
         else if ( args[i] == "--from-yaml" )
         {
-          __from_format = "yaml";
+          opt_from_format = "yaml";
         }
         else if ( args[i] == "--from-file" && i + 1 < args.size() )
         {
-          __from_file = args[++i];
+          opt_from_file = args[++i];
         }
         else if ( args[i] == "--split" && i + 1 < args.size() )
         {
-          __split = args[++i];
+          opt_split = args[++i];
         }
       }
 
-      return cli::set_cmd( filename, path, __value, __type, __parents, __from_format, __from_file, __split );
+      return cli::set_cmd( filename, path, opt_value, opt_type, opt_parents, opt_from_format, opt_from_file, opt_split );
     }
 
     //  ▀█▀ █ █ █▀█ █▀▀

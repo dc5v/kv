@@ -227,6 +227,10 @@ namespace kv
       else if ( json.is_object() )
       {
         kv::Value::Object obj;
+        for ( const auto& [key, val] : json.items() )
+        {
+          obj[key] = json_to_value( val );
+        }
         return kv::Value( obj );
       }
       else if ( json.is_null() )
@@ -275,6 +279,10 @@ namespace kv
       else if ( v.is_object() )
       {
         nlohmann::json j = nlohmann::json::object();
+        for ( const auto& [key, val] : get<kv::Value::Object>( v.data ) )
+        {
+          j[key] = value_to_json( val );
+        }
         return j;
       }
       else if ( v.is_null() )
